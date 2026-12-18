@@ -30,3 +30,13 @@ The dbt files are in the `dbt/` folder.
 Lesson: rewriting the query alone did not reduce data scanned. Storing the
 table in date order did (about 34x less data).
 Note: the first run may include warm-up time.
+
+## 4. Spark failures (Spark 4.3 in Docker)
+| Failure | Evidence | Fix | Result |
+|---|---|---|---|
+| Data skew (80% of rows in one zone) | 4,996,073 rows in one partition vs about 120k-190k in the others | Broadcast join of the small table | Join 4.6 s -> 0.8 s |
+| Driver out of memory | OutOfMemoryError: Java heap space, collect() of 30M rows at 512 MB | Aggregate in Spark, return only the result | Completes: 30,000,000 rows, avg fare 39.99 |
+| Too many small files | 800 files (about 20 KB each), read 2.96 s | Compact to 4 files with coalesce | 4 files (about 3.5 MB each), read 0.34 s |
+
+Note: single runs on a laptop in local mode. A salted aggregation was also tried
+and gave no speed-up, so it is not claimed as a fix.
