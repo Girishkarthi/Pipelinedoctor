@@ -68,3 +68,14 @@ are not used here.
 (30 runs). A TF-IDF + logistic regression classifier labels error messages
 (16 training examples, 6 test messages, 6/6 correct). The data is tiny and
 hand-written, so this is a demonstration, not a benchmark.
+Also run inside Snowflake: snowflake_ml.sql trains the same Isolation Forest in a
+Python stored procedure (scikit-learn 1.9.1 on the Snowflake warehouse) and writes
+flagged runs to a table. Simulated data. Snowflake AI functions are not available
+on trial accounts, so this uses scikit-learn instead.
+Also run inside Snowflake: snowflake_ml.sql trains the same Isolation Forest in a
+Python stored procedure (scikit-learn 1.9.1 on the Snowflake warehouse) and writes
+flagged runs to a table. It flagged the same 3 runs (days 12, 20 and 26) on simulated
+data. The first version failed because pandas was not available in the procedure's
+environment, so the final version uses only NumPy and scikit-learn.
+Snowflake AI functions are not available on trial accounts, so this uses
+scikit-learn instead.
