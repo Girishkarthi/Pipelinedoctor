@@ -1,7 +1,10 @@
 # PipelineDoctor
 
 Break a data pipeline on purpose, fix it, and measure the result.
-Stack: PySpark, Snowflake, dbt.
+Stack: PySpark, Snowflake, dbt, Airflow, Docker.
+
+All numbers come from test data and single runs on a laptop. They are
+demonstrations, not production benchmarks.
 
 ## 1. Duplicates and bad data (PySpark)
 Input: 10,500 rows. Output: 9,700 clean, 300 quarantined, 500 duplicates removed.
@@ -38,5 +41,30 @@ Note: the first run may include warm-up time.
 | Driver out of memory | OutOfMemoryError: Java heap space, collect() of 30M rows at 512 MB | Aggregate in Spark, return only the result | Completes: 30,000,000 rows, avg fare 39.99 |
 | Too many small files | 800 files (about 20 KB each), read 2.96 s | Compact to 4 files with coalesce | 4 files (about 3.5 MB each), read 0.34 s |
 
-Note: single runs on a laptop in local mode. A salted aggregation was also tried
-and gave no speed-up, so it is not claimed as a fix.
+Note: a salted aggregation was also tried and gave no speed-up, so it is not
+claimed as a fix.
+
+## 5. Recovery
+| Failure | Recovery | Evidence |
+|---|---|---|
+| Accidental DELETE of 3,695 rows | Snowflake Time Travel clone | Restored table had 9,700 rows |
+| Task fails on attempt 1 (simulated API timeout) | Airflow retries=2, retry_delay 10 s | Attempt 1 failed, attempt 2 succeeded 10 s later |
+
+DAG: `dags/pipelinedoctor_retry_demo.py` (max_active_runs=1 prevents overlapping runs).
+
+## 6. Monitoring
+`anomaly_demo.py` flags unusual runs with a robust z-score (threshold 3.5) on
+simulated run history. It caught all 3 injected problems: missing rows, a
+bad-data spike and a slow run.
+
+## 7. Error triage
+`triage_demo.py` matches an error message to a known failure pattern and
+suggests a cause and a fix. It is rule-based, not AI, and a person reviews every
+suggestion. Snowflake AI functions are not available on trial accounts, so they
+are not used here.
+
+## 8. ML experiments (scikit-learn, simulated data)
+`ml_demo.py`: an Isolation Forest flagged the same 3 bad runs and nothing else
+(30 runs). A TF-IDF + logistic regression classifier labels error messages
+(16 training examples, 6 test messages, 6/6 correct). The data is tiny and
+hand-written, so this is a demonstration, not a benchmark.
